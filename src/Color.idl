@@ -12,8 +12,8 @@ use Std.Collections.Vector (Vector)
 -- colours, one of the 256 numbered ones, or an RGB triple.
 @pub
 @derive(Debug, PartialEq)
-data Color =
-  Primary
+data Color
+  = Primary
   | Fixed Int
   | Rgb Int Int Int
   | Black
