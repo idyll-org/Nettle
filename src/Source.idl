@@ -73,7 +73,13 @@ lineSpan l = (l.lnOffset, l.lnOffset + l.lnCharLen)
 
 -- A source text, split into lines.
 @pub
-record Source = { srcText : String, srcLines : Vector Line, srcLen : Int, srcByteLen : Int, srcDisplayLineOffset : Int }
+record Source = {
+  srcText : String,
+  srcLines : Vector Line,
+  srcLen : Int,
+  srcByteLen : Int,
+  srcDisplayLineOffset : Int
+}
 
 -- The number of bytes UTF-8 takes for the character with code `n`.
 utf8Len : Int -> Int
@@ -104,7 +110,12 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc =
     then let
       last =
         if lineChars > 0
-          then V.pushBack acc (Line { lnOffset = charOffset, lnCharLen = lineChars, lnByteOffset = byteOffset, lnByteLen = lineBytes })
+          then V.pushBack acc (Line {
+            lnOffset = charOffset,
+            lnCharLen = lineChars,
+            lnByteOffset = byteOffset,
+            lnByteLen = lineBytes
+          })
           else acc
     in (last, charOffset + lineChars, byteOffset + lineBytes)
     else let
@@ -124,7 +135,12 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc =
         skip = if crlf then 2 else 1
       in let
         l =
-          Line { lnOffset = charOffset, lnCharLen = total, lnByteOffset = byteOffset, lnByteLen = totalBytes }
+          Line {
+            lnOffset = charOffset,
+            lnCharLen = total,
+            lnByteOffset = byteOffset,
+            lnByteLen = totalBytes
+          }
       in splitFrom cs n (i + skip) (charOffset + total) (byteOffset + totalBytes) 0 0 (V.pushBack acc l)
       else splitFrom cs n (i + 1) charOffset byteOffset chars bytes acc
 
@@ -141,14 +157,25 @@ source text =
   in if n == 0
     then Source {
       srcText = text,
-      srcLines = V.singleton (Line { lnOffset = 0, lnCharLen = 0, lnByteOffset = 0, lnByteLen = 0 }),
+      srcLines = V.singleton (Line {
+        lnOffset = 0,
+        lnCharLen = 0,
+        lnByteOffset = 0,
+        lnByteLen = 0
+      }),
       srcLen = 0,
       srcByteLen = 0,
       srcDisplayLineOffset = 0
-      }
+    }
     else case splitFrom cs n 0 0 0 0 0 V.empty of
       (lines, len, byteLen) ->
-        Source { srcText = text, srcLines = lines, srcLen = len, srcByteLen = byteLen, srcDisplayLineOffset = 0 }
+        Source {
+          srcText = text,
+          srcLines = lines,
+          srcLen = len,
+          srcByteLen = byteLen,
+          srcDisplayLineOffset = 0
+        }
 
 -- The source, with its line numbers shown `offset` higher than they are.
 @pub
@@ -298,7 +325,7 @@ sources pairs =
         Just s -> Ok s
         Nothing -> missing id,
     display = \id -> Just id
-    }
+  }
 
 -- Sources got from `get`, named by their ids: the crate's `FnCache`, but
 -- without the cache, since `get` is pure.
@@ -311,7 +338,7 @@ fnCache get =
         Ok text -> Ok (source text)
         Err e -> Err e,
     display = \id -> Just id
-    }
+  }
 
 readSource : String -> Maybe Source ! Fs
 readSource p =
@@ -337,4 +364,4 @@ fileCache paths =
         Just (Just s) -> Ok s
         _ -> Err "could not read ${id}",
     display = \id -> Just id
-    }
+  }

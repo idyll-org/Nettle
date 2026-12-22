@@ -39,7 +39,7 @@ record Config = {
   cfgTabWidth : Int,
   cfgCharSet : CharSet,
   cfgIndexType : IndexType
-  }
+}
 
 -- The crate's default: gaps where arrows cross, arrows at the middle of their
 -- spans, not compact, underlined, arrows on multi-line spans, in colour, tabs
@@ -57,7 +57,7 @@ config =
     cfgTabWidth = 4,
     cfgCharSet = CharSet.Unicode,
     cfgIndexType = IndexType.Char
-    }
+  }
 
 -- Whether a horizontal arrow that crosses a vertical one leaves a gap there,
 -- rather than a crossing.
@@ -139,7 +139,13 @@ noteColor c = ifColor c (Fixed 115)
 
 -- A labelled span of a report.
 @pub
-record Label id = { lblSpan : Span id, lblMsg : Maybe String, lblColor : Maybe Color, lblOrder : Int, lblPriority : Int }
+record Label id = {
+  lblSpan : Span id,
+  lblMsg : Maybe String,
+  lblColor : Maybe Color,
+  lblOrder : Int,
+  lblPriority : Int
+}
 
 -- A label on `sp`, with no message. The crate fails on a span that ends
 -- before it starts; here such a span ends where it starts.
@@ -199,7 +205,7 @@ record Report id = {
   repSpan : Span id,
   repLabels : Vector (Label id),
   repConfig : Config
-  }
+}
 
 -- A report of `kind`, located at `sp`. Build it up with the `with` functions
 -- below.
@@ -215,7 +221,7 @@ build kind sp =
     repSpan = sp,
     repLabels = V.empty,
     repConfig = config
-    }
+  }
 
 -- The finished report. The builder is the report itself, so this changes
 -- nothing; it is kept for the crate's shape.

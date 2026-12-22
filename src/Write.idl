@@ -45,7 +45,7 @@ record Characters = {
   rcross : Char,
   underbar : Char,
   underline : Char
-  }
+}
 
 @pub
 unicodeCharacters : Characters
@@ -70,7 +70,7 @@ unicodeCharacters =
     rcross = '┤',
     underbar = '┬',
     underline = '─'
-    }
+  }
 
 @pub
 asciiCharacters : Characters
@@ -95,7 +95,7 @@ asciiCharacters =
     rcross = '|',
     underbar = '|',
     underline = '^'
-    }
+  }
 
 -- --- text ---------------------------------------------------------------------------------
 
@@ -193,7 +193,7 @@ record LabelInfo = {
   liOrder : Int,
   liPriority : Int,
   liLine : Int
-  }
+}
 
 lastOffset : LabelInfo -> Int
 lastOffset l = if l.liStop - 1 > l.liStart then l.liStop - 1 else l.liStart
@@ -208,7 +208,13 @@ within : (Int, Int) -> Int -> Bool
 within r x = case r of (lo, hi) -> lo <= x and x < hi
 
 -- The labels of one source, and the characters they cover together.
-record Group id = { grSource : id, grSrc : Source, grStart : Int, grStop : Int, grLabels : Vector LabelInfo }
+record Group id = {
+  grSource : id,
+  grSrc : Source,
+  grStart : Int,
+  grStop : Int,
+  grLabels : Vector LabelInfo
+}
 
 placeChar : Source -> Int -> Int -> Maybe (Int, Int, Int, Int)
 placeChar src start stop =
@@ -273,7 +279,7 @@ placeOne cfg cache acc il =
                     liOrder = Label.lblOrder l,
                     liPriority = Label.lblPriority l,
                     liLine = endLine
-                    }
+                  }
               in V.pushBack acc (info, Span.spSource (Label.lblSpan l), src)
 
 infoOf : {id : Type} -> (LabelInfo, id, Source) -> LabelInfo
@@ -292,7 +298,13 @@ addToGroups groups t =
         n = V.len groups
       in let
         fresh =
-          Group { grSource = sourceId, grSrc = src, grStart = info.liStart, grStop = info.liStop, grLabels = V.singleton info }
+          Group {
+            grSource = sourceId,
+            grSrc = src,
+            grStart = info.liStart,
+            grStop = info.liStop,
+            grLabels = V.singleton info
+          }
       in case V.get groups (n - 1) of
         Just g ->
           let
@@ -345,7 +357,13 @@ firstLeast key xs = V.foldl (\best x -> pickLeast key best x) Nothing xs
 -- --- drawing ------------------------------------------------------------------------------
 
 -- What drawing one group needs.
-record Ctx = { xCfg : Config, xDraw : Characters, xLineNoWidth : Int, xSrc : Source, xMultiWithMsg : Vector LabelInfo }
+record Ctx = {
+  xCfg : Config,
+  xDraw : Characters,
+  xLineNoWidth : Int,
+  xSrc : Source,
+  xMultiWithMsg : Vector LabelInfo
+}
 
 painted : Maybe Color -> Char -> String
 painted color c = fg color (ch c)
@@ -369,7 +387,12 @@ rowOf lineLabels l = rowFrom lineLabels l 0
 
 -- What a margin column has found so far: the corner, horizontal bar,
 -- vertical bar and margin label.
-record Parts = { pCorner : Maybe (LabelInfo, Bool), pHbar : Maybe LabelInfo, pVbar : Maybe LabelInfo, pMarginPtr : Maybe (LineLabel, Bool) }
+record Parts = {
+  pCorner : Maybe (LabelInfo, Bool),
+  pHbar : Maybe LabelInfo,
+  pVbar : Maybe LabelInfo,
+  pMarginPtr : Maybe (LineLabel, Bool)
+}
 
 -- One label's part in column `col` of the margin.
 columnStep
@@ -459,7 +482,12 @@ columnParts
 columnParts x col isLine reportRow lineLabels marginLabel lspan =
   let
     limit = imin (col + 1) (V.len x.xMultiWithMsg)
-  in columnGo x col isLine reportRow lineLabels marginLabel lspan limit 0 (Parts { pCorner = Nothing, pHbar = Nothing, pVbar = Nothing, pMarginPtr = Nothing })
+  in columnGo x col isLine reportRow lineLabels marginLabel lspan limit 0 (Parts {
+    pCorner = Nothing,
+    pHbar = Nothing,
+    pVbar = Nothing,
+    pMarginPtr = Nothing
+  })
 
 sameAs : Maybe LabelInfo -> LabelInfo -> Bool
 sameAs m l =
@@ -595,9 +623,19 @@ margin x idx isLine isEllipsis drawLabels reportRow lineLabels marginLabel =
 atLine : (Int, Int) -> Line -> LabelInfo -> Maybe LineLabel
 atLine ls l label =
   if within ls label.liStart
-    then Just (LineLabel { llCol = label.liStart - Line.lnOffset l, llInfo = label, llMulti = True, llDrawMsg = False })
+    then Just (LineLabel {
+      llCol = label.liStart - Line.lnOffset l,
+      llInfo = label,
+      llMulti = True,
+      llDrawMsg = False
+    })
     else if within ls (lastOffset label)
-      then Just (LineLabel { llCol = lastOffset label - Line.lnOffset l, llInfo = label, llMulti = True, llDrawMsg = True })
+      then Just (LineLabel {
+        llCol = lastOffset label - Line.lnOffset l,
+        llInfo = label,
+        llMulti = True,
+        llDrawMsg = True
+      })
       else Nothing
 
 multiOnLine
@@ -609,9 +647,19 @@ multiOnLine
   -> Vector LineLabel
 multiOnLine ls l marginLabel acc label =
   if within ls label.liStart and not (isMargin marginLabel label)
-    then V.pushBack acc (LineLabel { llCol = label.liStart - Line.lnOffset l, llInfo = label, llMulti = True, llDrawMsg = False })
+    then V.pushBack acc (LineLabel {
+      llCol = label.liStart - Line.lnOffset l,
+      llInfo = label,
+      llMulti = True,
+      llDrawMsg = False
+    })
     else if within ls (lastOffset label)
-      then V.pushBack acc (LineLabel { llCol = lastOffset label - Line.lnOffset l, llInfo = label, llMulti = True, llDrawMsg = True })
+      then V.pushBack acc (LineLabel {
+        llCol = lastOffset label - Line.lnOffset l,
+        llInfo = label,
+        llMulti = True,
+        llDrawMsg = True
+      })
       else acc
 
 inlineOnLine : Config -> (Int, Int) -> Line -> Vector LineLabel -> LabelInfo -> Vector LineLabel
@@ -623,7 +671,12 @@ inlineOnLine cfg ls l acc label =
           LabelAttach.Start -> label.liStart
           LabelAttach.Middle -> (label.liStart + label.liStop) / 2
           LabelAttach.End -> lastOffset label
-    in V.pushBack acc (LineLabel { llCol = imax attach label.liStart - Line.lnOffset l, llInfo = label, llMulti = False, llDrawMsg = True })
+    in V.pushBack acc (LineLabel {
+      llCol = imax attach label.liStart - Line.lnOffset l,
+      llInfo = label,
+      llMulti = False,
+      llDrawMsg = True
+    })
     else acc
 
 -- The labels on line `l`, and the multi-line label shown in its margin.
@@ -686,7 +739,7 @@ dummyInfo =
     liOrder = 0,
     liPriority = 0,
     liLine = 0
-    }
+  }
 
 repeatCell : String -> String -> Int -> String
 repeatCell c tail w = if w > 0 then c ++ S.repeat tail (w - 1) else ""
@@ -800,7 +853,12 @@ arrowRow x idx isEllipsis l cs lineLabels marginLabel arrowLen row =
     cfg = x.xCfg
   in let
     ll =
-      V.getOr (LineLabel { llCol = 0, llInfo = dummyInfo, llMulti = False, llDrawMsg = False }) lineLabels row
+      V.getOr (LineLabel {
+        llCol = 0,
+        llInfo = dummyInfo,
+        llMulti = False,
+        llDrawMsg = False
+      }) lineLabels row
   in let
     msg = ll.llInfo.liMsg
   in if not (isJust msg)
@@ -1034,7 +1092,13 @@ drawGroup r cache d lineNoWidth groupCount ig =
         multiWithMsg = V.filter (\l -> isJust l.liMsg) multiLabels
       in let
         x =
-          Ctx { xCfg = cfg, xDraw = d, xLineNoWidth = lineNoWidth, xSrc = src, xMultiWithMsg = multiWithMsg }
+          Ctx {
+            xCfg = cfg,
+            xDraw = d,
+            xLineNoWidth = lineNoWidth,
+            xSrc = src,
+            xMultiWithMsg = multiWithMsg
+          }
       in let
         body = drawLines x g.grLabels multiLabels range
       in let
