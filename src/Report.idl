@@ -107,7 +107,9 @@ withIndexType : IndexType -> Config -> Config
 withIndexType t c = { c | cfgIndexType = t }
 
 ifColor : Config -> Color -> Maybe Color
-ifColor c color = if c.cfgColor then Just color else Nothing
+ifColor c color
+  | c.cfgColor = Just color
+  | otherwise = Nothing
 
 @pub(pkg)
 errorColor : Config -> Maybe Color
@@ -232,7 +234,9 @@ finish r = r
 -- `s` padded with spaces to at least two characters, as the crate formats a
 -- code with `{:02}`.
 padCode : String -> String
-padCode s = if S.charLength s < 2 then S.concat s (S.repeat " " (2 - S.charLength s)) else s
+padCode s
+  | S.charLength s < 2 = S.concat s (S.repeat " " (2 - S.charLength s))
+  | otherwise = s
 
 -- The report's code, shown before its kind.
 @pub

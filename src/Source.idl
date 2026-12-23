@@ -44,7 +44,9 @@ spanStop s = s.spStop
 -- The span's length, or 0 if it ends before it starts.
 @pub
 spanLen : {id : Type} -> Span id -> Int
-spanLen s = if s.spStop > s.spStart then s.spStop - s.spStart else 0
+spanLen s
+  | s.spStop > s.spStart = s.spStop - s.spStart
+  | otherwise = 0
 
 -- One line of a source, with its terminator: where it starts and how long it
 -- is, in characters and in bytes.
@@ -83,7 +85,11 @@ record Source = {
 
 -- The number of bytes UTF-8 takes for the character with code `n`.
 utf8Len : Int -> Int
-utf8Len n = if n < 128 then 1 else if n < 2048 then 2 else if n < 65536 then 3 else 4
+utf8Len n
+  | n < 128 = 1
+  | n < 2048 = 2
+  | n < 65536 = 3
+  | otherwise = 4
 
 -- The characters a line may end with: carriage return, line feed, vertical
 -- tab, form feed, next line, line separator and paragraph separator.
@@ -105,9 +111,9 @@ splitFrom
   -> Int
   -> Vector Line
   -> (Vector Line, Int, Int)
-splitFrom cs n i charOffset byteOffset lineChars lineBytes acc =
-  if i >= n
-    then let
+splitFrom cs n i charOffset byteOffset lineChars lineBytes acc
+  | i >= n =
+    let
       last =
         if lineChars > 0
           then V.pushBack acc (Line {
@@ -118,7 +124,8 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc =
           })
           else acc
     in (last, charOffset + lineChars, byteOffset + lineBytes)
-    else let
+  | otherwise =
+    let
       code = codeAt cs i
     in let
       chars = lineChars + 1
@@ -200,7 +207,9 @@ sourceLen s = s.srcLen
 -- The line at `idx`, counting from 0.
 @pub
 line : Int -> Source -> Maybe Line
-line idx s = if idx >= 0 then V.get s.srcLines idx else Nothing
+line idx s
+  | idx >= 0 = V.get s.srcLines idx
+  | otherwise = Nothing
 
 -- The source's lines.
 @pub
@@ -209,10 +218,10 @@ sourceLines s = s.srcLines
 
 @terminating
 searchLines : (Line -> Int) -> Int -> Vector Line -> Int -> Int -> Int
-searchLines key offset lines lo hi =
-  if lo >= hi
-    then lo
-    else let
+searchLines key offset lines lo hi
+  | lo >= hi = lo
+  | otherwise =
+    let
       mid = (lo + hi) / 2
     in case V.get lines mid of
       Just l ->
@@ -234,10 +243,10 @@ lineAt key offset s =
 -- last line.
 @pub
 offsetLine : Int -> Source -> Maybe (Line, Int, Int)
-offsetLine offset s =
-  if offset < 0 or offset > s.srcLen
-    then Nothing
-    else let
+offsetLine offset s
+  | offset < 0 or offset > s.srcLen = Nothing
+  | otherwise =
+    let
       idx = lineAt lineOffset offset s
     in case line idx s of
       Just l -> Just (l, idx, offset - l.lnOffset)
@@ -246,10 +255,10 @@ offsetLine offset s =
 -- The same, for the byte at `byteOffset`.
 @pub
 byteLine : Int -> Source -> Maybe (Line, Int, Int)
-byteLine byteOffset s =
-  if byteOffset < 0 or byteOffset > s.srcByteLen
-    then Nothing
-    else let
+byteLine byteOffset s
+  | byteOffset < 0 or byteOffset > s.srcByteLen = Nothing
+  | otherwise =
+    let
       idx = lineAt lineByteOffset byteOffset s
     in case line idx s of
       Just l -> Just (l, idx, byteOffset - l.lnByteOffset)
