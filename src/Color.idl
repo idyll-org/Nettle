@@ -134,10 +134,10 @@ nextColor g =
 
 @terminating
 nextColorsFrom : Int -> Int -> Vector Color -> ColorGenerator -> (Vector Color, ColorGenerator)
-nextColorsFrom n k acc gen =
-  if k >= n
-    then (acc, gen)
-    else case nextColor gen of (c, after) -> nextColorsFrom n (k + 1) (V.pushBack acc c) after
+nextColorsFrom n k acc gen
+  | k >= n = (acc, gen)
+  | otherwise =
+    case nextColor gen of (c, after) -> nextColorsFrom n (k + 1) (V.pushBack acc c) after
 
 -- The next `n` colours, and the generator after them.
 @pub

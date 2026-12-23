@@ -24,8 +24,9 @@ byte s i = Std.Maybe.withDefault 0 (S.byteAt s i)
 
 @terminating
 numFrom : String -> Int -> Int -> Int -> Int -> Int
-numFrom s i n k acc =
-  if k >= n then acc else numFrom s i n (k + 1) (acc * 64 + (byte s (i + k) - 48))
+numFrom s i n k acc
+  | k >= n = acc
+  | otherwise = numFrom s i n (k + 1) (acc * 64 + (byte s (i + k) - 48))
 
 -- A base-64 number of `n` digits at `i`, and where the next field starts.
 num : String -> Int -> Int -> (Int, Int)
@@ -44,8 +45,9 @@ flag s i = case num s i 1 of (n, next) -> (n == 1, next)
 -- Runs `f` `n` times from `i`, threading `acc` through.
 @terminating
 timesFrom : {a : Type} -> Int -> Int -> Int -> a -> (Int -> a -> (a, Int)) -> (a, Int)
-timesFrom n k at acc f =
-  if k >= n then (acc, at) else case f at acc of (a2, next) -> timesFrom n (k + 1) next a2 f
+timesFrom n k at acc f
+  | k >= n = (acc, at)
+  | otherwise = case f at acc of (a2, next) -> timesFrom n (k + 1) next a2 f
 
 times : {a : Type} -> Int -> Int -> a -> (Int -> a -> (a, Int)) -> (a, Int)
 times n i acc f = timesFrom n 0 i acc f
@@ -301,10 +303,10 @@ checkReports
   -> Int
   -> List (Int, String, String)
   -> (Int, List (Int, String, String))
-checkReports s i n bad =
-  if i >= S.byteLength s
-    then (n, L.reverse bad)
-    else case runReport s i of
+checkReports s i n bad
+  | i >= S.byteLength s = (n, L.reverse bad)
+  | otherwise =
+    case runReport s i of
       (want, got, next) ->
         checkReports s next (n + 1) (if want == got then bad else (n, want, got) :: bad)
 
@@ -361,10 +363,10 @@ checkColors
   -> Int
   -> List (Int, List Int, List Int)
   -> (Int, List (Int, List Int, List Int))
-checkColors s i n bad =
-  if i >= S.byteLength s
-    then (n, L.reverse bad)
-    else case runColors s i of
+checkColors s i n bad
+  | i >= S.byteLength s = (n, L.reverse bad)
+  | otherwise =
+    case runColors s i of
       (want, got, next) ->
         checkColors s next (n + 1) (if want == got then bad else (n, want, got) :: bad)
 
@@ -449,10 +451,10 @@ runLines s i =
 
 @terminating
 checkLines : String -> Int -> Int -> List Int -> (Int, List Int)
-checkLines s i n bad =
-  if i >= S.byteLength s
-    then (n, L.reverse bad)
-    else case runLines s i of
+checkLines s i n bad
+  | i >= S.byteLength s = (n, L.reverse bad)
+  | otherwise =
+    case runLines s i of
       (want, got, next) -> checkLines s next (n + 1) (if want == got then bad else n :: bad)
 
 @test
