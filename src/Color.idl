@@ -88,11 +88,10 @@ record ColorGenerator = { genState : (Int, Int, Int), genMinBrightness : Float32
 @pub
 colorGeneratorFrom : (Int, Int, Int) -> Float32 -> ColorGenerator
 colorGeneratorFrom (a, b, c) minBrightness =
-  let
-    zero = toFloat32 0.0
-    one = toFloat32 1.0
-    atLeastZero = if zero < minBrightness or minBrightness == zero then minBrightness else zero
-    clamped = if atLeastZero < one or atLeastZero == one then atLeastZero else one
+  let zero = toFloat32 0.0
+      one = toFloat32 1.0
+      atLeastZero = if zero < minBrightness or minBrightness == zero then minBrightness else zero
+      clamped = if atLeastZero < one or atLeastZero == one then atLeastZero else one
   in ColorGenerator { genState = (a % 65536, b % 65536, c % 65536), genMinBrightness = clamped }
 
 -- The generator the crate starts from by default.
@@ -114,14 +113,13 @@ nextColor : ColorGenerator -> (Color, ColorGenerator)
 nextColor g =
   case g.genState of
     (a, b, c) ->
-      let
-        s0 = stepState a 0
-        s1 = stepState b 1
-        s2 = stepState c 2
-        m = g.genMinBrightness
-        sum =
-          brightness s2 m * toFloat32 5.0 + brightness s1 m * toFloat32 30.0 + brightness s0 m * toFloat32 180.0
-        index = 16 + floor (toFloat64 sum)
+      let s0 = stepState a 0
+          s1 = stepState b 1
+          s2 = stepState c 2
+          m = g.genMinBrightness
+          sum =
+            brightness s2 m * toFloat32 5.0 + brightness s1 m * toFloat32 30.0 + brightness s0 m * toFloat32 180.0
+          index = 16 + floor (toFloat64 sum)
       in (Color.Fixed (if index > 255 then 255 else index), { g | genState = (s0, s1, s2) })
 
 @terminating
