@@ -127,20 +127,14 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc
   | otherwise =
     let
       code = codeAt cs i
-    in let
       chars = lineChars + 1
-    in let
       bytes = lineBytes + utf8Len code
     in if isSeparator code
       then let
         crlf = code == 13 and i + 1 < n and codeAt cs (i + 1) == 10
-      in let
         total = if crlf then chars + 1 else chars
-      in let
         totalBytes = if crlf then bytes + 1 else bytes
-      in let
         skip = if crlf then 2 else 1
-      in let
         l =
           Line {
             lnOffset = charOffset,
@@ -159,7 +153,6 @@ source : String -> Source
 source text =
   let
     cs = stringToChars text
-  in let
     n = arrayLen cs
   in if n == 0
     then Source {
@@ -273,9 +266,7 @@ lineRange sp s =
       case offsetLine sp.spStart s of
         Just (l, idx, col) -> idx
         Nothing -> 0
-  in let
     lastOffset = if sp.spStop - 1 > sp.spStart then sp.spStop - 1 else sp.spStart
-  in let
     stop =
       case offsetLine lastOffset s of
         Just (l, idx, col) -> idx + 1
