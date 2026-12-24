@@ -113,36 +113,33 @@ splitFrom
   -> (Vector Line, Int, Int)
 splitFrom cs n i charOffset byteOffset lineChars lineBytes acc
   | i >= n =
-    let
-      last =
-        if lineChars > 0
-          then V.pushBack acc (Line {
-            lnOffset = charOffset,
-            lnCharLen = lineChars,
-            lnByteOffset = byteOffset,
-            lnByteLen = lineBytes
-          })
-          else acc
+    let last =
+          if lineChars > 0
+            then V.pushBack acc (Line {
+              lnOffset = charOffset,
+              lnCharLen = lineChars,
+              lnByteOffset = byteOffset,
+              lnByteLen = lineBytes
+            })
+            else acc
     in (last, charOffset + lineChars, byteOffset + lineBytes)
   | otherwise =
-    let
-      code = codeAt cs i
-      chars = lineChars + 1
-      bytes = lineBytes + utf8Len code
+    let code = codeAt cs i
+        chars = lineChars + 1
+        bytes = lineBytes + utf8Len code
     in if isSeparator code
-      then let
-        crlf = code == 13 and i + 1 < n and codeAt cs (i + 1) == 10
-        total = if crlf then chars + 1 else chars
-        totalBytes = if crlf then bytes + 1 else bytes
-        skip = if crlf then 2 else 1
-        l =
-          Line {
-            lnOffset = charOffset,
-            lnCharLen = total,
-            lnByteOffset = byteOffset,
-            lnByteLen = totalBytes
-          }
-      in splitFrom cs n (i + skip) (charOffset + total) (byteOffset + totalBytes) 0 0 (V.pushBack acc l)
+      then let crlf = code == 13 and i + 1 < n and codeAt cs (i + 1) == 10
+               total = if crlf then chars + 1 else chars
+               totalBytes = if crlf then bytes + 1 else bytes
+               skip = if crlf then 2 else 1
+               l =
+                 Line {
+                   lnOffset = charOffset,
+                   lnCharLen = total,
+                   lnByteOffset = byteOffset,
+                   lnByteLen = totalBytes
+                 }
+           in splitFrom cs n (i + skip) (charOffset + total) (byteOffset + totalBytes) 0 0 (V.pushBack acc l)
       else splitFrom cs n (i + 1) charOffset byteOffset chars bytes acc
 
 -- `text` as a source. Each line ends after a separator, except that a
@@ -151,9 +148,8 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc
 @pub
 source : String -> Source
 source text =
-  let
-    cs = stringToChars text
-    n = arrayLen cs
+  let cs = stringToChars text
+      n = arrayLen cs
   in if n == 0
     then Source {
       srcText = text,
@@ -214,8 +210,7 @@ searchLines : (Line -> Int) -> Int -> Vector Line -> Int -> Int -> Int
 searchLines key offset lines lo hi
   | lo >= hi = lo
   | otherwise =
-    let
-      mid = (lo + hi) / 2
+    let mid = (lo + hi) / 2
     in case V.get lines mid of
       Just l ->
         if key l <= offset
@@ -227,8 +222,7 @@ searchLines key offset lines lo hi
 -- `offset`: the crate's binary search.
 lineAt : (Line -> Int) -> Int -> Source -> Int
 lineAt key offset s =
-  let
-    after = searchLines key offset s.srcLines 0 (V.len s.srcLines)
+  let after = searchLines key offset s.srcLines 0 (V.len s.srcLines)
   in if after > 0 then after - 1 else 0
 
 -- The line holding the character at `offset`, its index, and the offset's
@@ -239,8 +233,7 @@ offsetLine : Int -> Source -> Maybe (Line, Int, Int)
 offsetLine offset s
   | offset < 0 or offset > s.srcLen = Nothing
   | otherwise =
-    let
-      idx = lineAt lineOffset offset s
+    let idx = lineAt lineOffset offset s
     in case line idx s of
       Just l -> Just (l, idx, offset - l.lnOffset)
       Nothing -> Nothing
@@ -251,8 +244,7 @@ byteLine : Int -> Source -> Maybe (Line, Int, Int)
 byteLine byteOffset s
   | byteOffset < 0 or byteOffset > s.srcByteLen = Nothing
   | otherwise =
-    let
-      idx = lineAt lineByteOffset byteOffset s
+    let idx = lineAt lineByteOffset byteOffset s
     in case line idx s of
       Just l -> Just (l, idx, byteOffset - l.lnByteOffset)
       Nothing -> Nothing
@@ -261,16 +253,15 @@ byteLine byteOffset s
 @pub
 lineRange : {id : Type} -> Span id -> Source -> (Int, Int)
 lineRange sp s =
-  let
-    first =
-      case offsetLine sp.spStart s of
-        Just (l, idx, col) -> idx
-        Nothing -> 0
-    lastOffset = if sp.spStop - 1 > sp.spStart then sp.spStop - 1 else sp.spStart
-    stop =
-      case offsetLine lastOffset s of
-        Just (l, idx, col) -> idx + 1
-        Nothing -> V.len s.srcLines
+  let first =
+        case offsetLine sp.spStart s of
+          Just (l, idx, col) -> idx
+          Nothing -> 0
+      lastOffset = if sp.spStop - 1 > sp.spStart then sp.spStop - 1 else sp.spStart
+      stop =
+        case offsetLine lastOffset s of
+          Just (l, idx, col) -> idx + 1
+          Nothing -> V.len s.srcLines
   in (first, stop)
 
 -- The text of `l`, terminator included.
@@ -317,8 +308,7 @@ findNamed id table =
 @pub
 sources : List (String, String) -> Cache String
 sources pairs =
-  let
-    table = L.map (\p -> (Std.Tuple.fst p, source (Std.Tuple.snd p))) pairs
+  let table = L.map (\p -> (Std.Tuple.fst p, source (Std.Tuple.snd p))) pairs
   in Cache {
     fetch = \id ->
       case findNamed id table of
@@ -356,8 +346,7 @@ readAll (p :: rest) = let r = readSource p in (p, r) :: readAll rest
 @pub
 fileCache : List String -> Cache String ! Fs
 fileCache paths =
-  let
-    files = readAll paths
+  let files = readAll paths
   in Cache {
     fetch = \id ->
       case findNamed id files of
