@@ -176,16 +176,15 @@ charsBefore s k = let cs = stringToChars s in charsBeforeFrom cs (arrayLen cs) k
 -- is spaces to the next tab stop, other whitespace is one space, and other
 -- characters are as wide as they are.
 charWidthAt : Config -> Char -> Int -> (Char, Int)
-charWidthAt cfg c col =
-  let
+charWidthAt cfg c col
+  | C.code c == 9 = (' ', (col / tw + 1) * tw - col)
+  | isWhitespace c = (' ', 1)
+  | otherwise =
+    case charWidth c of
+      Just w -> (c, w)
+      Nothing -> (c, 1)
+  where
     tw = Config.cfgTabWidth cfg
-  in if C.code c == 9
-    then (' ', (col / tw + 1) * tw - col)
-    else if isWhitespace c
-      then (' ', 1)
-      else case charWidth c of
-        Just w -> (c, w)
-        Nothing -> (c, 1)
 
 -- --- labels -------------------------------------------------------------------------------
 

@@ -162,50 +162,37 @@ readLabels s i mkId =
 
 -- One building step, applied to `r`.
 readStep : {id : Type} -> String -> Int -> (Int -> id) -> Report id -> (Report id, Int)
-readStep s i mkId r =
-  let
+readStep s i mkId r
+  | t == 0 = mapFst (\c -> withCode c r) (str s at)
+  | t == 1 = mapFst (\n -> withNumericCode n r) (signedNum s at 2)
+  | t == 2 = mapFst (\m -> withMessage m r) (str s at)
+  | t == 3 = mapFst (\m -> withNote m r) (str s at)
+  | t == 4 = mapFst (\m -> withHelp m r) (str s at)
+  | t == 5 = mapFst (\m -> setNote m r) (str s at)
+  | t == 6 = mapFst (\m -> setHelp m r) (str s at)
+  | t == 7 = mapFst (\c -> withConfig c r) (readConfig s at)
+  | t == 8 = mapFst (\ms -> withNotes ms r) (readStrings s at)
+  | t == 9 = mapFst (\ms -> withHelps ms r) (readStrings s at)
+  | t == 10 = mapFst (\l -> withLabel l r) (readLabel s at mkId)
+  | otherwise = mapFst (\ls -> withLabels ls r) (readLabels s at mkId)
+  where
     tag = num s i 1
     at = snd tag
     t = fst tag
-  in if t == 0
-    then mapFst (\c -> withCode c r) (str s at)
-    else if t == 1
-      then mapFst (\n -> withNumericCode n r) (signedNum s at 2)
-      else if t == 2
-        then mapFst (\m -> withMessage m r) (str s at)
-        else if t == 3
-          then mapFst (\m -> withNote m r) (str s at)
-          else if t == 4
-            then mapFst (\m -> withHelp m r) (str s at)
-            else if t == 5
-              then mapFst (\m -> setNote m r) (str s at)
-              else if t == 6
-                then mapFst (\m -> setHelp m r) (str s at)
-                else if t == 7
-                  then mapFst (\c -> withConfig c r) (readConfig s at)
-                  else if t == 8
-                    then mapFst (\ms -> withNotes ms r) (readStrings s at)
-                    else if t == 9
-                      then mapFst (\ms -> withHelps ms r) (readStrings s at)
-                      else if t == 10
-                        then mapFst (\l -> withLabel l r) (readLabel s at mkId)
-                        else mapFst (\ls -> withLabels ls r) (readLabels s at mkId)
 
 readKind : String -> Int -> (ReportKind, Int)
-readKind s i =
-  let
+readKind s i
+  | k == 0 = (Error, snd kindTag)
+  | k == 1 = (Warning, snd kindTag)
+  | k == 2 = (Advice, snd kindTag)
+  | otherwise =
+    let
+      name = str s (snd kindTag)
+      color = readColor s (snd name)
+    in (Custom (fst name) (fst color), snd color)
+  where
     kindTag = num s i 1
     k = fst kindTag
-  in if k == 0
-    then (Error, snd kindTag)
-    else if k == 1
-      then (Warning, snd kindTag)
-      else if k == 2
-        then (Advice, snd kindTag)
-        else let
-          name = str s (snd kindTag)
-          color = readColor s (snd name)
-        in (Custom (fst name) (fst color), snd color)
 
 -- The report's kind and span, and the steps that build it.
 readReport : {id : Type} -> String -> Int -> (Int -> id) -> (Report id, Int)
@@ -285,12 +272,12 @@ reportsMatchTheCrate u =
       assertEq (n, L.take 2 bad) (1200, #[]) "reports the port and ariadne draw differently"
 
 brightnessOf : Int -> Int -> Float32
-brightnessOf kind m =
-  let
+brightnessOf kind m
+  | kind == 0 = toFloat32 magnitude
+  | kind == 1 = toFloat32 0.0 / toFloat32 0.0
+  | otherwise = toFloat32 (0.0 - magnitude)
+  where
     magnitude = toFloat m / 65536.0
-  in if kind == 0
-    then toFloat32 magnitude
-    else if kind == 1 then toFloat32 0.0 / toFloat32 0.0 else toFloat32 (0.0 - magnitude)
 
 fixedValue : Color -> Int
 fixedValue color =
