@@ -90,11 +90,8 @@ colorGeneratorFrom : (Int, Int, Int) -> Float32 -> ColorGenerator
 colorGeneratorFrom (a, b, c) minBrightness =
   let
     zero = toFloat32 0.0
-  in let
     one = toFloat32 1.0
-  in let
     atLeastZero = if zero < minBrightness or minBrightness == zero then minBrightness else zero
-  in let
     clamped = if atLeastZero < one or atLeastZero == one then atLeastZero else one
   in ColorGenerator { genState = (a % 65536, b % 65536, c % 65536), genMinBrightness = clamped }
 
@@ -119,16 +116,11 @@ nextColor g =
     (a, b, c) ->
       let
         s0 = stepState a 0
-      in let
         s1 = stepState b 1
-      in let
         s2 = stepState c 2
-      in let
         m = g.genMinBrightness
-      in let
         sum =
           brightness s2 m * toFloat32 5.0 + brightness s1 m * toFloat32 30.0 + brightness s0 m * toFloat32 180.0
-      in let
         index = 16 + floor (toFloat64 sum)
       in (Color.Fixed (if index > 255 then 255 else index), { g | genState = (s0, s1, s2) })
 

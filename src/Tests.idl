@@ -82,9 +82,9 @@ readColor s i =
       | k == 18 ->
         let
           r = num s next 2
-        in let
           g = num s (snd r) 2
-        in let b = num s (snd g) 2 in (Rgb (fst r) (fst g) (fst b), snd b)
+          b = num s (snd g) 2
+        in (Rgb (fst r) (fst g) (fst b), snd b)
       | otherwise -> (V.getOr Primary namedColors k, next)
 
 attaches : Vector LabelAttach
@@ -94,23 +94,14 @@ readConfig : String -> Int -> (Config, Int)
 readConfig s i =
   let
     crossGap = flag s i
-  in let
     compact = flag s (snd crossGap)
-  in let
     underlines = flag s (snd compact)
-  in let
     arrows = flag s (snd underlines)
-  in let
     color = flag s (snd arrows)
-  in let
     ascii = flag s (snd color)
-  in let
     bytes = flag s (snd ascii)
-  in let
     attach = num s (snd bytes) 1
-  in let
     tabs = num s (snd attach) 1
-  in let
     c =
       withIndexType (if fst bytes
         then IndexType.Byte
@@ -134,26 +125,17 @@ readLabel : {id : Type} -> String -> Int -> (Int -> id) -> (Label id, Int)
 readLabel s i mkId =
   let
     src = num s i 1
-  in let
     start = num s (snd src) 2
-  in let
     stop = num s (snd start) 2
-  in let
     msg = readMaybeStr s (snd stop)
-  in let
     color = readMaybeColor s (snd msg)
-  in let
     order = signedNum s (snd color) 1
-  in let
     priority = signedNum s (snd order) 1
-  in let
     l0 = label (spanIn (mkId (fst src)) (fst start) (fst stop))
-  in let
     l1 =
       case fst msg of
         Just m -> labelMessage m l0
         Nothing -> l0
-  in let
     l2 =
       case fst color of
         Just c -> labelColor c l1
@@ -164,7 +146,6 @@ readStrings : String -> Int -> (List String, Int)
 readStrings s i =
   let
     n = num s i 1
-  in let
     r =
       times (fst n) (snd n) V.empty (\at acc ->
         case str s at of { (m, next) -> (V.pushBack acc m, next) })
@@ -174,7 +155,6 @@ readLabels : {id : Type} -> String -> Int -> (Int -> id) -> (List (Label id), In
 readLabels s i mkId =
   let
     n = num s i 1
-  in let
     r =
       times (fst n) (snd n) V.empty (\at acc ->
         case readLabel s at mkId of { (l, next) -> (V.pushBack acc l, next) })
@@ -185,9 +165,7 @@ readStep : {id : Type} -> String -> Int -> (Int -> id) -> Report id -> (Report i
 readStep s i mkId r =
   let
     tag = num s i 1
-  in let
     at = snd tag
-  in let
     t = fst tag
   in if t == 0
     then mapFst (\c -> withCode c r) (str s at)
@@ -217,7 +195,6 @@ readKind : String -> Int -> (ReportKind, Int)
 readKind s i =
   let
     kindTag = num s i 1
-  in let
     k = fst kindTag
   in if k == 0
     then (Error, snd kindTag)
@@ -227,22 +204,18 @@ readKind s i =
         then (Advice, snd kindTag)
         else let
           name = str s (snd kindTag)
-        in let color = readColor s (snd name) in (Custom (fst name) (fst color), snd color)
+          color = readColor s (snd name)
+        in (Custom (fst name) (fst color), snd color)
 
 -- The report's kind and span, and the steps that build it.
 readReport : {id : Type} -> String -> Int -> (Int -> id) -> (Report id, Int)
 readReport s i mkId =
   let
     kind = readKind s i
-  in let
     src = num s (snd kind) 1
-  in let
     start = num s (snd src) 2
-  in let
     stop = num s (snd start) 2
-  in let
     steps = num s (snd stop) 1
-  in let
     r0 = build (fst kind) (spanIn (mkId (fst src)) (fst start) (fst stop))
   in times (fst steps) (snd steps) r0 (\at r -> readStep s at mkId r)
 
@@ -252,9 +225,7 @@ readSource : String -> Int -> ((String, Source), Int)
 readSource s i =
   let
     name = str s i
-  in let
     body = str s (snd name)
-  in let
     offset = num s (snd body) 2
   in ((fst name, withDisplayLineOffset (fst offset) (source (fst body))), snd offset)
 
@@ -273,27 +244,23 @@ runReport : String -> Int -> (String, String, Int)
 runReport s i =
   let
     withIds = flag s i
-  in let
     count = num s (snd withIds) 1
-  in let
     read =
       times (fst count) (snd count) V.empty (\at acc ->
         case readSource s at of { (p, next) -> (V.pushBack acc p, next) })
-  in let
     srcs = fst read
   in if fst withIds
     then let
       mkId = \k -> if k < V.len srcs then fst (V.getOr noSource srcs k) else "missing.rs"
-    in let
       cache = Cache { fetch = \id -> findSource srcs id, display = \id -> Just id }
-    in let
       built = readReport s (snd read) mkId
-    in let want = str s (snd built) in (fst want, render (fst built) cache, snd want)
+      want = str s (snd built)
+    in (fst want, render (fst built) cache, snd want)
     else let
       cache = sourceCache (snd (V.getOr noSource srcs 0))
-    in let
       built = readReport s (snd read) (\k -> ())
-    in let want = str s (snd built) in (fst want, render (fst built) cache, snd want)
+      want = str s (snd built)
+    in (fst want, render (fst built) cache, snd want)
 
 @terminating
 checkReports
@@ -335,23 +302,15 @@ runColors : String -> Int -> (List Int, List Int, Int)
 runColors s i =
   let
     a = num s i 3
-  in let
     b = num s (snd a) 3
-  in let
     c = num s (snd b) 3
-  in let
     kind = num s (snd c) 1
-  in let
     m = num s (snd kind) 3
-  in let
     n = num s (snd m) 1
-  in let
     want =
       times (fst n) (snd n) V.empty (\at acc ->
         case num s at 2 of { (v, next) -> (V.pushBack acc v, next) })
-  in let
     g = colorGeneratorFrom (fst a, fst b, fst c) (brightnessOf (fst kind) (fst m))
-  in let
     got = V.map fixedValue (fst (nextColors (fst n) g))
   in (V.toList (fst want), V.toList got, snd want)
 
@@ -386,14 +345,13 @@ readQuery : String -> Int -> ((Int, String), Int)
 readQuery s i =
   let
     offset = num s i 2
-  in let
     found = flag s (snd offset)
   in if fst found
     then let
       lo = num s (snd found) 2
-    in let
       idx = num s (snd lo) 2
-    in let col = num s (snd idx) 2 in ((fst offset, "${fst lo}/${fst idx}/${fst col}"), snd col)
+      col = num s (snd idx) 2
+    in ((fst offset, "${fst lo}/${fst idx}/${fst col}"), snd col)
     else ((fst offset, "none"), snd found)
 
 queryResult : Source -> (Int, (Int, String)) -> String
@@ -409,42 +367,29 @@ runLines
 runLines s i =
   let
     body = str s i
-  in let
     src = source (fst body)
-  in let
     count = num s (snd body) 2
-  in let
     wantLines =
       times (fst count) (snd count) V.empty (\at acc ->
         let
           offset = num s at 2
-        in let
           len = num s (snd offset) 2
-        in let
           text = str s (snd len)
         in (V.pushBack acc "${fst offset}/${fst len}/${fst text}", snd text))
   in let
     len = num s (snd wantLines) 2
-  in let
     queries =
       times 6 (snd len) V.empty (\at acc ->
         case readQuery s at of { (q, next) -> (V.pushBack acc q, next) })
-  in let
     range =
       times 4 (snd queries) V.empty (\at acc ->
         case num s at 2 of { (v, next) -> (V.pushBack acc v, next) })
-  in let
     r = fst range
-  in let
     want =
       (V.toList (fst wantLines), fst len, V.toList (V.map snd (fst queries)), V.toList (V.drop r 2))
-  in let
     gotLines = V.map (\l -> "${lineOffset l}/${lineLen l}/${lineText l src}") (sourceLines src)
-  in let
     gotQueries = V.map (\qp -> queryResult src qp) (V.zip (V.range 0 6) (fst queries))
-  in let
     lr = lineRange (span (V.getOr 0 r 0) (V.getOr 0 r 1)) src
-  in let
     got = (V.toList gotLines, sourceLen src, V.toList gotQueries, #[fst lr, snd lr])
   in (want, got, snd range)
 
@@ -470,7 +415,6 @@ examples u =
   let
     r =
       withLabel (labelMessage "not in scope" (label (spanIn "a.idl" 8 11))) (withConfig (withColor False config) (withMessage "unknown name" (build Error (spanIn "a.idl" 8 11))))
-  in let
     out = render r (sources #[("a.idl", "def x = foo\n")])
   in assertEq (S.split "\n" out) #[
     "Error: unknown name",
@@ -489,7 +433,6 @@ readmeExample : () -> () ! Test
 readmeExample u =
   let
     text = "fun add x y = x + y\n\ndef main = add 1 \"two\"\n"
-  in let
     report =
       withNote "convert it with `toInt`" (withLabel (labelMessage "this is a `String`" (label (spanIn "main.idl" 38 43))) (withLabel (labelMessage "`add` takes `Int`s" (label (spanIn "main.idl" 4 7))) (withMessage "mismatched types" (withNumericCode 3 (withConfig (withColor False config) (build Error (spanIn "main.idl" 38 43)))))))
   in assertEq (S.split "\n" (render report (namedSource "main.idl" (source text)))) #[
