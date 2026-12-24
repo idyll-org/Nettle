@@ -801,14 +801,13 @@ arrowCell x cs lineLabels marginLabel ll row col =
           corner = if ll.llMulti then (if ll.llDrawMsg then d.mbot else d.rbot) else d.lbot
         in (painted color corner, painted color d.hbar)
         else case vbarAt lineLabels marginLabel col row of
-          Just v ->
-            if not (Config.cfgCrossGap cfg) and isHbar
-              then (painted color d.xbar, painted color ' ')
-              else if isHbar
-                then (painted color d.hbar, painted color d.hbar)
-                else let
-                  c = if v.llMulti and row == 0 and Config.cfgCompact cfg then d.uarrow else d.vbar
-                in (painted v.llInfo.liColor c, painted color ' ')
+          Just v
+            | not (Config.cfgCrossGap cfg) and isHbar -> (painted color d.xbar, painted color ' ')
+            | isHbar -> (painted color d.hbar, painted color d.hbar)
+            | otherwise ->
+              let
+                c = if v.llMulti and row == 0 and Config.cfgCompact cfg then d.uarrow else d.vbar
+              in (painted v.llInfo.liColor c, painted color ' ')
           Nothing -> if isHbar then (painted color d.hbar, painted color d.hbar) else (" ", " ")
   in case parts of (c, tail) -> repeatCell c tail w
 

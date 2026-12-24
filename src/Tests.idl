@@ -77,16 +77,15 @@ namedColors =
 readColor : String -> Int -> (Color, Int)
 readColor s i =
   case num s i 1 of
-    (k, next) ->
-      if k == 17
-        then let v = num s next 2 in (Fixed (fst v), snd v)
-        else if k == 18
-          then let
-            r = num s next 2
-            g = num s (snd r) 2
-            b = num s (snd g) 2
-          in (Rgb (fst r) (fst g) (fst b), snd b)
-          else (V.getOr Primary namedColors k, next)
+    (k, next)
+      | k == 17 -> let v = num s next 2 in (Fixed (fst v), snd v)
+      | k == 18 ->
+        let
+          r = num s next 2
+          g = num s (snd r) 2
+          b = num s (snd g) 2
+        in (Rgb (fst r) (fst g) (fst b), snd b)
+      | otherwise -> (V.getOr Primary namedColors k, next)
 
 attaches : Vector LabelAttach
 attaches = V.fromList #[LabelAttach.Start, LabelAttach.Middle, LabelAttach.End]
