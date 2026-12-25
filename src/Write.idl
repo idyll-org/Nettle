@@ -126,8 +126,7 @@ indexed v = V.zip (V.range 0 (V.len v)) v
 -- Unicode's `White_Space` property, as Rust's `char::is_whitespace` has it.
 isWhitespace : Char -> Bool
 isWhitespace c =
-  let
-    n = C.code c
+  let n = C.code c
   in (n >= 9 and n <= 13) or n == 32 or n == 133 or n == 160 or n == 5760 or (n >= 8192 and n <= 8202) or n == 8232 or n == 8233 or n == 8239 or n == 8287 or n == 12288
 
 @terminating
@@ -149,10 +148,9 @@ stripCr n ip =
 -- dropping a carriage return before it, with no line after a final one.
 rustLines : String -> Vector String
 rustLines s =
-  let
-    pieces = V.fromList (S.split "\n" s)
-    n = V.len pieces
-    stripped = V.map (\ip -> stripCr n ip) (indexed pieces)
+  let pieces = V.fromList (S.split "\n" s)
+      n = V.len pieces
+      stripped = V.map (\ip -> stripCr n ip) (indexed pieces)
   in if n > 0 and V.getOr "" pieces (n - 1) == "" then V.take stripped (n - 1) else stripped
 
 utf8Len : Int -> Int
@@ -243,8 +241,7 @@ placeByte src start stop =
   case byteLine start src of
     Nothing -> Nothing
     Just (startObj, startLine, startCol) ->
-      let
-        startOffset = Line.lnOffset startObj + charsBefore (lineText startObj src) startCol
+      let startOffset = Line.lnOffset startObj + charsBefore (lineText startObj src) startCol
       in if start >= stop
         then Just (startOffset, startOffset, startLine, startLine)
         else case byteLine (stop - 1) src of
@@ -256,8 +253,7 @@ placeByte src start stop =
 -- its source has it.
 placeLabel : {id : Type} -> Config -> Source -> Label id -> Maybe (Int, Int, Int, Int)
 placeLabel cfg src l =
-  let
-    sp = Label.lblSpan l
+  let sp = Label.lblSpan l
   in case Config.cfgIndexType cfg of
     IndexType.Char -> placeChar src (Span.spStart sp) (Span.spStop sp)
     IndexType.Byte -> placeByte src (Span.spStart sp) (Span.spStop sp)
@@ -278,19 +274,18 @@ placeOne cfg cache acc il =
           case placeLabel cfg src l of
             Nothing -> acc
             Just (start, stop, startLine, endLine) ->
-              let
-                info =
-                  LabelInfo {
-                    liId = i,
-                    liMulti = startLine != endLine,
-                    liStart = start,
-                    liStop = stop,
-                    liMsg = Label.lblMsg l,
-                    liColor = Label.lblColor l,
-                    liOrder = Label.lblOrder l,
-                    liPriority = Label.lblPriority l,
-                    liLine = endLine
-                  }
+              let info =
+                    LabelInfo {
+                      liId = i,
+                      liMulti = startLine != endLine,
+                      liStart = start,
+                      liStop = stop,
+                      liMsg = Label.lblMsg l,
+                      liColor = Label.lblColor l,
+                      liOrder = Label.lblOrder l,
+                      liPriority = Label.lblPriority l,
+                      liLine = endLine
+                    }
               in V.pushBack acc (info, Span.spSource (Label.lblSpan l), src)
 
 infoOf : {id : Type} -> (LabelInfo, id, Source) -> LabelInfo
@@ -305,23 +300,21 @@ addToGroups
 addToGroups groups t =
   case t of
     (info, sourceId, src) ->
-      let
-        n = V.len groups
-        fresh =
-          Group {
-            grSource = sourceId,
-            grSrc = src,
-            grStart = info.liStart,
-            grStop = info.liStop,
-            grLabels = V.singleton info
-          }
+      let n = V.len groups
+          fresh =
+            Group {
+              grSource = sourceId,
+              grSrc = src,
+              grStart = info.liStart,
+              grStop = info.liStop,
+              grLabels = V.singleton info
+            }
       in case V.get groups (n - 1) of
         Just g ->
-          let
-            fits =
-              case V.get g.grLabels (V.len g.grLabels - 1) of
-                Just last -> last.liLine <= info.liLine
-                Nothing -> True
+          let fits =
+                case V.get g.grLabels (V.len g.grLabels - 1) of
+                  Just last -> last.liLine <= info.liLine
+                  Nothing -> True
           in if g.grSource == sourceId and fits
             then V.set groups (n - 1) { g | grStart = imin g.grStart info.liStart, grStop = imax g.grStop info.liStop, grLabels = V.pushBack g.grLabels info }
             else V.pushBack groups fresh
@@ -330,12 +323,11 @@ addToGroups groups t =
 -- The report's labels, in order, grouped into runs in one source.
 sourceGroups : {id : Type} -> PartialEq id => Report id -> Cache id -> Vector (Group id)
 sourceGroups r cache =
-  let
-    cfg = Nettle.Report.Report.repConfig r
-    placed =
-      V.foldl (\acc il ->
-        placeOne cfg cache acc il) V.empty (indexed (Nettle.Report.Report.repLabels r))
-    sorted = sortVectorBy (\a b -> compare (infoOf a).liOrder (infoOf b).liOrder) placed
+  let cfg = Nettle.Report.Report.repConfig r
+      placed =
+        V.foldl (\acc il ->
+          placeOne cfg cache acc il) V.empty (indexed (Nettle.Report.Report.repLabels r))
+      sorted = sortVectorBy (\a b -> compare (infoOf a).liOrder (infoOf b).liOrder) placed
   in V.foldl (\groups t -> addToGroups groups t) V.empty sorted
 
 -- A label as it is drawn on one line: the column its arrow leaves from, and
@@ -417,11 +409,10 @@ columnStep
 columnStep col i isLine reportRow lineLabels marginLabel lspan label p
   | not (label.liStart <= snd lspan and label.liStop > fst lspan) = p
   | otherwise =
-    let
-      isParent = i != col
-      isStart = within lspan label.liStart
-      isEnd = within lspan (lastOffset label)
-      margin = if isMargin marginLabel label then marginLabel else Nothing
+    let isParent = i != col
+        isStart = within lspan label.liStart
+        isEnd = within lspan (lastOffset label)
+        margin = if isMargin marginLabel label then marginLabel else Nothing
     in case margin of
       Just m
         | isLine -> { p | pMarginPtr = Just (m, isStart) }
@@ -431,26 +422,23 @@ columnStep col i isLine reportRow lineLabels marginLabel lspan label p
           else case reportRow of
             Nothing -> p
             Just (row, isArrow) ->
-              let
-                labelRow = rowOf lineLabels label
+              let labelRow = rowOf lineLabels label
               in if row == labelRow
-                then let
-                  vbar2 =
-                    case margin of
-                      Just m -> if col == i then Just m.llInfo else Nothing
-                      Nothing -> p.pVbar
-                in if isJust margin and isStart
-                  then { p | pVbar = vbar2 }
-                  else if isArrow
-                    then { p | pCorner = if isParent
-                      then p.pCorner
-                      else Just (label, isStart), pHbar = Just label, pVbar = vbar2 }
-                    else if not isStart
-                      then { p | pVbar = orLabel vbar2 (not isParent) label }
-                      else { p | pVbar = vbar2 }
-                else let
-                  cond = not isParent and (isStart != (row < labelRow))
-                in { p | pVbar = orLabel p.pVbar cond label }
+                then let vbar2 =
+                           case margin of
+                             Just m -> if col == i then Just m.llInfo else Nothing
+                             Nothing -> p.pVbar
+                     in if isJust margin and isStart
+                       then { p | pVbar = vbar2 }
+                       else if isArrow
+                         then { p | pCorner = if isParent
+                           then p.pCorner
+                           else Just (label, isStart), pHbar = Just label, pVbar = vbar2 }
+                         else if not isStart
+                           then { p | pVbar = orLabel vbar2 (not isParent) label }
+                           else { p | pVbar = vbar2 }
+                else let cond = not isParent and (isStart != (row < labelRow))
+                     in { p | pVbar = orLabel p.pVbar cond label }
 
 @terminating
 columnGo
@@ -485,8 +473,7 @@ columnParts
   -> (Int, Int)
   -> Parts
 columnParts x col isLine reportRow lineLabels marginLabel lspan =
-  let
-    limit = imin (col + 1) (V.len x.xMultiWithMsg)
+  let limit = imin (col + 1) (V.len x.xMultiWithMsg)
   in columnGo x col isLine reportRow lineLabels marginLabel lspan limit 0 (Parts {
     pCorner = Nothing,
     pHbar = Nothing,
@@ -509,20 +496,18 @@ marginPtrColumn
   -> Maybe (LineLabel, Bool)
   -> (String, String)
 marginPtrColumn x col isLine multiLabel marginPtr =
-  let
-    d = x.xDraw
+  let d = x.xDraw
   in case marginPtr of
     Just (m, isStart) ->
       if isLine
-        then let
-          isCol = sameAs multiLabel m.llInfo
-          isLimit = col == V.len x.xMultiWithMsg
-          c = m.llInfo.liColor
-          first =
-            if isLimit
-              then d.rarrow
-              else if isCol then (if isStart then d.ltop else d.lcross) else d.hbar
-        in (painted c first, painted c (if isLimit then ' ' else d.hbar))
+        then let isCol = sameAs multiLabel m.llInfo
+                 isLimit = col == V.len x.xMultiWithMsg
+                 c = m.llInfo.liColor
+                 first =
+                   if isLimit
+                     then d.rarrow
+                     else if isCol then (if isStart then d.ltop else d.lcross) else d.hbar
+             in (painted c first, painted c (if isLimit then ' ' else d.hbar))
         else (" ", " ")
     Nothing -> (" ", " ")
 
@@ -538,23 +523,22 @@ marginColumn
   -> (Int, Int)
   -> (String, String)
 marginColumn x col isLine isEllipsis reportRow lineLabels marginLabel lspan =
-  let
-    d = x.xDraw
-    n = V.len x.xMultiWithMsg
-    multiLabel = V.get x.xMultiWithMsg col
-    p = columnParts x col isLine reportRow lineLabels marginLabel lspan
-    hbar0 = p.pHbar
-    hbar1 =
-      case p.pMarginPtr of
-        Just (m, s) ->
-          if isLine and not (sameAs multiLabel m.llInfo) and not (col + 1 == n)
-            then orLabel hbar0 True m.llInfo
-            else hbar0
-        Nothing -> hbar0
-    hbar =
-      case hbar1 of
-        Just l -> if not (isMargin marginLabel l) or not isLine then hbar1 else Nothing
-        Nothing -> Nothing
+  let d = x.xDraw
+      n = V.len x.xMultiWithMsg
+      multiLabel = V.get x.xMultiWithMsg col
+      p = columnParts x col isLine reportRow lineLabels marginLabel lspan
+      hbar0 = p.pHbar
+      hbar1 =
+        case p.pMarginPtr of
+          Just (m, s) ->
+            if isLine and not (sameAs multiLabel m.llInfo) and not (col + 1 == n)
+              then orLabel hbar0 True m.llInfo
+              else hbar0
+          Nothing -> hbar0
+      hbar =
+        case hbar1 of
+          Just l -> if not (isMargin marginLabel l) or not isLine then hbar1 else Nothing
+          Nothing -> Nothing
   in case p.pCorner of
     Just (l, isStart) ->
       (painted l.liColor (if isStart then d.ltop else d.lbot), painted l.liColor d.hbar)
@@ -581,33 +565,30 @@ margin
   -> Maybe LineLabel
   -> String
 margin x idx isLine isEllipsis drawLabels reportRow lineLabels marginLabel =
-  let
-    cfg = x.xCfg
-    d = x.xDraw
-    lineNo =
-      if isLine and not isEllipsis
-        then let
-          no = "${idx + 1}"
-        in fg (marginColor cfg) (spaces (x.xLineNoWidth - S.charLength no) ++ no ++ " " ++ ch d.vbar)
-        else fg (skippedMarginColor cfg) (spaces (x.xLineNoWidth + 1) ++ ch (if isEllipsis
-          then d.vbarGap
-          else d.vbar))
-    compact = Config.cfgCompact cfg
-    head = " " ++ lineNo ++ (if compact then "" else " ")
+  let cfg = x.xCfg
+      d = x.xDraw
+      lineNo =
+        if isLine and not isEllipsis
+          then let no = "${idx + 1}"
+               in fg (marginColor cfg) (spaces (x.xLineNoWidth - S.charLength no) ++ no ++ " " ++ ch d.vbar)
+          else fg (skippedMarginColor cfg) (spaces (x.xLineNoWidth + 1) ++ ch (if isEllipsis
+            then d.vbarGap
+            else d.vbar))
+      compact = Config.cfgCompact cfg
+      head = " " ++ lineNo ++ (if compact then "" else " ")
   in if not drawLabels
     then head
-    else let
-      n = V.len x.xMultiWithMsg
-      cols = if n > 0 then n + 1 else 0
-      lspan =
-        case line idx x.xSrc of
-          Just l -> lineSpan l
-          Nothing -> (0, 0)
-      parts =
-        V.map (\col ->
-          case marginColumn x col isLine isEllipsis reportRow lineLabels marginLabel lspan of {
-            (a, b) -> if compact then a else a ++ b }) (V.range 0 cols)
-    in head ++ catV parts
+    else let n = V.len x.xMultiWithMsg
+             cols = if n > 0 then n + 1 else 0
+             lspan =
+               case line idx x.xSrc of
+                 Just l -> lineSpan l
+                 Nothing -> (0, 0)
+             parts =
+               V.map (\col ->
+                 case marginColumn x col isLine isEllipsis reportRow lineLabels marginLabel lspan of {
+                   (a, b) -> if compact then a else a ++ b }) (V.range 0 cols)
+         in head ++ catV parts
 
 atLine : (Int, Int) -> Line -> LabelInfo -> Maybe LineLabel
 atLine ls l label
@@ -654,12 +635,11 @@ multiOnLine ls l marginLabel acc label
 inlineOnLine : Config -> (Int, Int) -> Line -> Vector LineLabel -> LabelInfo -> Vector LineLabel
 inlineOnLine cfg ls l acc label
   | label.liStart >= fst ls and label.liStop <= snd ls and not label.liMulti =
-    let
-      attach =
-        case Config.cfgLabelAttach cfg of
-          LabelAttach.Start -> label.liStart
-          LabelAttach.Middle -> (label.liStart + label.liStop) / 2
-          LabelAttach.End -> lastOffset label
+    let attach =
+          case Config.cfgLabelAttach cfg of
+            LabelAttach.Start -> label.liStart
+            LabelAttach.Middle -> (label.liStart + label.liStop) / 2
+            LabelAttach.End -> lastOffset label
     in V.pushBack acc (LineLabel {
       llCol = imax attach label.liStart - Line.lnOffset l,
       llInfo = label,
@@ -671,15 +651,15 @@ inlineOnLine cfg ls l acc label
 -- The labels on line `l`, and the multi-line label shown in its margin.
 labelsOnLine : Ctx -> Vector LabelInfo -> Line -> (Vector LineLabel, Maybe LineLabel)
 labelsOnLine x labels l =
-  let
-    ls = lineSpan l
-    candidates =
-      V.foldl (\acc label ->
-        case atLine ls l label of {
-          Just ll -> V.pushBack acc ll; Nothing -> acc }) V.empty x.xMultiWithMsg
-    marginLabel = firstLeast (\ll -> (ll.llCol, 0 - ll.llInfo.liStart)) candidates
-    multis = V.foldl (\acc label -> multiOnLine ls l marginLabel acc label) V.empty x.xMultiWithMsg
-    inline = V.foldl (\acc label -> inlineOnLine x.xCfg ls l acc label) multis labels
+  let ls = lineSpan l
+      candidates =
+        V.foldl (\acc label ->
+          case atLine ls l label of {
+            Just ll -> V.pushBack acc ll; Nothing -> acc }) V.empty x.xMultiWithMsg
+      marginLabel = firstLeast (\ll -> (ll.llCol, 0 - ll.llInfo.liStart)) candidates
+      multis =
+        V.foldl (\acc label -> multiOnLine ls l marginLabel acc label) V.empty x.xMultiWithMsg
+      inline = V.foldl (\acc label -> inlineOnLine x.xCfg ls l acc label) multis labels
   in (inline, marginLabel)
 
 lineLabelOrder : LineLabel -> LineLabel -> Ordering
@@ -738,43 +718,40 @@ highlightAt
   -> Int
   -> Maybe LabelInfo
 highlightAt l marginLabel multiLabels lineLabels col =
-  let
-    offset = Line.lnOffset l + col
-    fromMargin =
-      case marginLabel of
-        Just m -> V.singleton m.llInfo
-        Nothing -> V.empty
-    all = V.append (V.append fromMargin multiLabels) (V.map (\ll -> ll.llInfo) lineLabels)
+  let offset = Line.lnOffset l + col
+      fromMargin =
+        case marginLabel of
+          Just m -> V.singleton m.llInfo
+          Nothing -> V.empty
+      all = V.append (V.append fromMargin multiLabels) (V.map (\ll -> ll.llInfo) lineLabels)
   in firstLeast byPriority (V.filter (\i -> covers i offset) all)
 
 underlineAt : Config -> Line -> Vector LineLabel -> Int -> Maybe LineLabel
 underlineAt cfg l lineLabels col =
-  let
-    offset = Line.lnOffset l + col
+  let offset = Line.lnOffset l + col
   in firstLeast (\ll -> byPriority ll.llInfo) (V.filter (\ll ->
     Config.cfgUnderlines cfg and not ll.llMulti and covers ll.llInfo offset) lineLabels)
 
 -- One cell of the row of underlines and bars above an arrow.
 gapCell : Ctx -> Line -> Array Char -> Vector LineLabel -> Maybe LineLabel -> Int -> Int -> String
 gapCell x l cs lineLabels marginLabel row col =
-  let
-    cfg = x.xCfg
-    d = x.xDraw
-    w = widthAt cfg cs col
-    underline = if row == 0 then underlineAt cfg l lineLabels col else Nothing
-    parts =
-      case vbarAt lineLabels marginLabel col row of
-        Just v ->
-          case underline of
-            Just u -> (painted v.llInfo.liColor d.underbar, painted v.llInfo.liColor d.underline)
-            Nothing ->
-              if v.llMulti and row == 0 and Config.cfgMultilineArrows cfg
-                then (painted v.llInfo.liColor d.uarrow, painted v.llInfo.liColor ' ')
-                else (painted v.llInfo.liColor d.vbar, painted v.llInfo.liColor ' ')
-        Nothing ->
-          case underline of
-            Just u -> (painted u.llInfo.liColor d.underline, painted u.llInfo.liColor d.underline)
-            Nothing -> (" ", " ")
+  let cfg = x.xCfg
+      d = x.xDraw
+      w = widthAt cfg cs col
+      underline = if row == 0 then underlineAt cfg l lineLabels col else Nothing
+      parts =
+        case vbarAt lineLabels marginLabel col row of
+          Just v ->
+            case underline of
+              Just u -> (painted v.llInfo.liColor d.underbar, painted v.llInfo.liColor d.underline)
+              Nothing ->
+                if v.llMulti and row == 0 and Config.cfgMultilineArrows cfg
+                  then (painted v.llInfo.liColor d.uarrow, painted v.llInfo.liColor ' ')
+                  else (painted v.llInfo.liColor d.vbar, painted v.llInfo.liColor ' ')
+          Nothing ->
+            case underline of
+              Just u -> (painted u.llInfo.liColor d.underline, painted u.llInfo.liColor d.underline)
+              Nothing -> (" ", " ")
   in case parts of (c, tail) -> if w > 0 then c ++ S.repeat tail (w - 1) else ""
 
 -- One cell of an arrow's row.
@@ -788,26 +765,24 @@ arrowCell
   -> Int
   -> String
 arrowCell x cs lineLabels marginLabel ll row col =
-  let
-    cfg = x.xCfg
-    d = x.xDraw
-    color = ll.llInfo.liColor
-    w = widthAt cfg cs col
-    isHbar = ((col > ll.llCol) != ll.llMulti) or (ll.llDrawMsg and col > ll.llCol)
-    parts =
-      if col == ll.llCol and not (isMargin marginLabel ll.llInfo)
-        then let
-          corner = if ll.llMulti then (if ll.llDrawMsg then d.mbot else d.rbot) else d.lbot
-        in (painted color corner, painted color d.hbar)
-        else case vbarAt lineLabels marginLabel col row of
-          Just v
-            | not (Config.cfgCrossGap cfg) and isHbar -> (painted color d.xbar, painted color ' ')
-            | isHbar -> (painted color d.hbar, painted color d.hbar)
-            | otherwise ->
-              let
-                c = if v.llMulti and row == 0 and Config.cfgCompact cfg then d.uarrow else d.vbar
-              in (painted v.llInfo.liColor c, painted color ' ')
-          Nothing -> if isHbar then (painted color d.hbar, painted color d.hbar) else (" ", " ")
+  let cfg = x.xCfg
+      d = x.xDraw
+      color = ll.llInfo.liColor
+      w = widthAt cfg cs col
+      isHbar = ((col > ll.llCol) != ll.llMulti) or (ll.llDrawMsg and col > ll.llCol)
+      parts =
+        if col == ll.llCol and not (isMargin marginLabel ll.llInfo)
+          then let corner = if ll.llMulti then (if ll.llDrawMsg then d.mbot else d.rbot) else d.lbot
+               in (painted color corner, painted color d.hbar)
+          else case vbarAt lineLabels marginLabel col row of
+            Just v
+              | not (Config.cfgCrossGap cfg) and isHbar -> (painted color d.xbar, painted color ' ')
+              | isHbar -> (painted color d.hbar, painted color d.hbar)
+              | otherwise ->
+                let c =
+                      if v.llMulti and row == 0 and Config.cfgCompact cfg then d.uarrow else d.vbar
+                in (painted v.llInfo.liColor c, painted color ' ')
+            Nothing -> if isHbar then (painted color d.hbar, painted color d.hbar) else (" ", " ")
   in case parts of (c, tail) -> repeatCell c tail w
 
 -- The rows under a line for its label in row `row`.
@@ -823,33 +798,33 @@ arrowRow
   -> Int
   -> String
 arrowRow x idx isEllipsis l cs lineLabels marginLabel arrowLen row =
-  let
-    cfg = x.xCfg
-    ll =
-      V.getOr (LineLabel {
-        llCol = 0,
-        llInfo = dummyInfo,
-        llMulti = False,
-        llDrawMsg = False
-      }) lineLabels row
-    msg = ll.llInfo.liMsg
+  let cfg = x.xCfg
+      ll =
+        V.getOr (LineLabel {
+          llCol = 0,
+          llInfo = dummyInfo,
+          llMulti = False,
+          llDrawMsg = False
+        }) lineLabels row
+      msg = ll.llInfo.liMsg
   in if not (isJust msg)
     then ""
-    else let
-      gap =
-        if Config.cfgCompact cfg
-          then ""
-          else margin x idx False isEllipsis True (Just (row, False)) lineLabels marginLabel ++ catV (V.map (\col ->
-            gapCell x l cs lineLabels marginLabel row col) (V.range 0 arrowLen)) ++ "\n"
-      cells = V.map (\col -> arrowCell x cs lineLabels marginLabel ll row col) (V.range 0 arrowLen)
-      message =
-        if ll.llDrawMsg
-          then case msg of
-            Just m -> " " ++ m
-            Nothing -> " "
-          else ""
-      arrowMargin = margin x idx False isEllipsis True (Just (row, True)) lineLabels marginLabel
-    in gap ++ arrowMargin ++ catV cells ++ message ++ "\n"
+    else let gap =
+               if Config.cfgCompact cfg
+                 then ""
+                 else margin x idx False isEllipsis True (Just (row, False)) lineLabels marginLabel ++ catV (V.map (\col ->
+                   gapCell x l cs lineLabels marginLabel row col) (V.range 0 arrowLen)) ++ "\n"
+             cells =
+               V.map (\col -> arrowCell x cs lineLabels marginLabel ll row col) (V.range 0 arrowLen)
+             message =
+               if ll.llDrawMsg
+                 then case msg of
+                   Just m -> " " ++ m
+                   Nothing -> " "
+                 else ""
+             arrowMargin =
+               margin x idx False isEllipsis True (Just (row, True)) lineLabels marginLabel
+         in gap ++ arrowMargin ++ catV cells ++ message ++ "\n"
 
 textCell
    : Ctx
@@ -861,12 +836,11 @@ textCell
   -> Int
   -> String
 textCell x l marginLabel multiLabels lineLabels cs col =
-  let
-    cfg = x.xCfg
-    color =
-      case highlightAt l marginLabel multiLabels lineLabels col of
-        Just h -> h.liColor
-        Nothing -> unimportantColor cfg
+  let cfg = x.xCfg
+      color =
+        case highlightAt l marginLabel multiLabels lineLabels col of
+          Just h -> h.liColor
+          Nothing -> unimportantColor cfg
   in case charWidthAt cfg (arrayGetOr ' ' cs col) col of
     (c, w) -> if isWhitespace c then S.repeat (painted color c) w else painted color c
 
@@ -887,21 +861,20 @@ drawLine
   -> Maybe LineLabel
   -> String
 drawLine x multiLabels idx isEllipsis l lineLabels0 marginLabel =
-  let
-    cfg = x.xCfg
-    lineLabels = sortVectorBy lineLabelOrder lineLabels0
-    arrowEndSpace = if Config.cfgCompact cfg then 1 else 2
-    arrowLen = V.foldl (\acc ll -> arrowLenOf l acc ll) 0 lineLabels + arrowEndSpace
-    cs = trimmedChars (lineText l x.xSrc)
-    head = margin x idx True isEllipsis True Nothing lineLabels marginLabel
-    text =
-      if isEllipsis
-        then ""
-        else catV (V.map (\col ->
-          textCell x l marginLabel multiLabels lineLabels cs col) (V.range 0 (arrayLen cs)))
-    arrows =
-      V.map (\row ->
-        arrowRow x idx isEllipsis l cs lineLabels marginLabel arrowLen row) (V.range 0 (V.len lineLabels))
+  let cfg = x.xCfg
+      lineLabels = sortVectorBy lineLabelOrder lineLabels0
+      arrowEndSpace = if Config.cfgCompact cfg then 1 else 2
+      arrowLen = V.foldl (\acc ll -> arrowLenOf l acc ll) 0 lineLabels + arrowEndSpace
+      cs = trimmedChars (lineText l x.xSrc)
+      head = margin x idx True isEllipsis True Nothing lineLabels marginLabel
+      text =
+        if isEllipsis
+          then ""
+          else catV (V.map (\col ->
+            textCell x l marginLabel multiLabels lineLabels cs col) (V.range 0 (arrayLen cs)))
+      arrows =
+        V.map (\row ->
+          arrowRow x idx isEllipsis l cs lineLabels marginLabel arrowLen row) (V.range 0 (V.len lineLabels))
   in head ++ text ++ "\n" ++ catV arrows
 
 -- The source lines of one group, with their labels.
@@ -924,16 +897,14 @@ drawLinesFrom x labels multiLabels stop idx isEllipsis acc
         case labelsOnLine x labels l of
           (lineLabels, marginLabel) ->
             if V.isEmpty lineLabels and not (isJust marginLabel)
-              then let
-                withinLabel = V.any (\m -> covers m (Line.lnOffset l)) multiLabels
-              in if not isEllipsis and withinLabel
-                then drawLinesFrom x labels multiLabels stop (idx + 1) True (V.pushBack acc (drawLine x multiLabels idx True l lineLabels marginLabel))
-                else let
-                  blank =
-                    if not (Config.cfgCompact x.xCfg) and not isEllipsis
-                      then margin x idx False isEllipsis False Nothing V.empty Nothing ++ "\n"
-                      else ""
-                in drawLinesFrom x labels multiLabels stop (idx + 1) True (V.pushBack acc blank)
+              then let withinLabel = V.any (\m -> covers m (Line.lnOffset l)) multiLabels
+                   in if not isEllipsis and withinLabel
+                     then drawLinesFrom x labels multiLabels stop (idx + 1) True (V.pushBack acc (drawLine x multiLabels idx True l lineLabels marginLabel))
+                     else let blank =
+                                if not (Config.cfgCompact x.xCfg) and not isEllipsis
+                                  then margin x idx False isEllipsis False Nothing V.empty Nothing ++ "\n"
+                                  else ""
+                          in drawLinesFrom x labels multiLabels stop (idx + 1) True (V.pushBack acc blank)
               else drawLinesFrom x labels multiLabels stop (idx + 1) False (V.pushBack acc (drawLine x multiLabels idx False l lineLabels marginLabel))
 
 drawLines : Ctx -> Vector LabelInfo -> Vector LabelInfo -> (Int, Int) -> String
@@ -947,27 +918,24 @@ drawTrailer : Ctx -> String -> Int -> (Int, String) -> String
 drawTrailer x name count item =
   case item of
     (i, text) ->
-      let
-        cfg = x.xCfg
-        prefix = name ++ " " ++ "${i + 1}"
-        prefixLen = if count > 1 then S.byteLength prefix else 4
-        gap = if Config.cfgCompact cfg then "" else plainMargin x ++ "\n"
-        ls = rustLines text
-        first =
-          case V.get ls 0 of
-            Just l ->
-              let
-                title = if count > 1 then prefix else name
-              in plainMargin x ++ fg (noteColor cfg) title ++ ": " ++ l ++ "\n"
-            Nothing -> ""
-        rest = V.map (\l -> plainMargin x ++ spaces (prefixLen + 2) ++ l ++ "\n") (V.drop ls 1)
+      let cfg = x.xCfg
+          prefix = name ++ " " ++ "${i + 1}"
+          prefixLen = if count > 1 then S.byteLength prefix else 4
+          gap = if Config.cfgCompact cfg then "" else plainMargin x ++ "\n"
+          ls = rustLines text
+          first =
+            case V.get ls 0 of
+              Just l ->
+                let title = if count > 1 then prefix else name
+                in plainMargin x ++ fg (noteColor cfg) title ++ ": " ++ l ++ "\n"
+              Nothing -> ""
+          rest = V.map (\l -> plainMargin x ++ spaces (prefixLen + 2) ++ l ++ "\n") (V.drop ls 1)
       in gap ++ first ++ catV rest
 
 -- Help or notes, under the last group: `name` is "Help" or "Note".
 drawTrailers : Ctx -> String -> Vector String -> String
 drawTrailers x name items =
-  let
-    count = V.len items
+  let count = V.len items
   in items |> indexed |> V.map (\item -> drawTrailer x name count item) |> catV
 
 -- The number of decimal digits in `n`, and 1 for 0.
@@ -985,9 +953,8 @@ sourceName cache sourceId =
 
 groupWidth : {id : Type} -> Int -> Group id -> Int
 groupWidth w g =
-  let
-    range =
-      lineRange (Span { spSource = g.grSource, spStart = g.grStart, spStop = g.grStop }) g.grSrc
+  let range =
+        lineRange (Span { spSource = g.grSource, spStart = g.grStart, spStop = g.grStop }) g.grSrc
   in range |> snd |> digitCount |> imax w
 
 drawGroup
@@ -1003,58 +970,57 @@ drawGroup
 drawGroup r cache d lineNoWidth groupCount ig =
   case ig of
     (gi, g) ->
-      let
-        cfg = Nettle.Report.Report.repConfig r
-        src = g.grSrc
-        range =
-          lineRange (Span { spSource = g.grSource, spStart = g.grStart, spStop = g.grStop }) src
-        firstLabel = V.getOr dummyInfo g.grLabels 0
-        rspan = Nettle.Report.Report.repSpan r
-        location =
-          if g.grSource == Span.spSource rspan then Span.spStart rspan else firstLabel.liStart
-        lineAndCol =
-          case Config.cfgIndexType cfg of
-            IndexType.Char -> offsetLine location src
-            IndexType.Byte ->
-              case byteLine location src of
-                Just (l, idx, col) -> Just (l, idx, charsBefore (lineText l src) col)
-                Nothing -> Nothing
-        lineRef =
-          case lineAndCol of
-            Just (l, idx, col) ->
-              sourceName cache g.grSource ++ ":" ++ "${idx + 1 + displayLineOffset src}" ++ ":" ++ "${col + 1}"
-            Nothing -> sourceName cache g.grSource ++ ":?:?"
-        margins = marginColor cfg
-        corner = if gi == 0 then d.ltop else d.lcross
-        opening = painted margins corner ++ painted margins d.hbar ++ painted margins d.lbox
-        top =
-          spaces (lineNoWidth + 2) ++ opening ++ " " ++ lineRef ++ " " ++ painted margins d.rbox ++ "\n"
-        compact = Config.cfgCompact cfg
-        bar = if compact then "" else spaces (lineNoWidth + 2) ++ painted margins d.vbar ++ "\n"
-        multiLabels =
-          sortVectorBy (\a b -> compare (infoLen b) (infoLen a)) (V.filter (\l ->
-            l.liMulti) g.grLabels)
-        multiWithMsg = V.filter (\l -> isJust l.liMsg) multiLabels
-        x =
-          Ctx {
-            xCfg = cfg,
-            xDraw = d,
-            xLineNoWidth = lineNoWidth,
-            xSrc = src,
-            xMultiWithMsg = multiWithMsg
-          }
-        body = drawLines x g.grLabels multiLabels range
-        isFinal = gi + 1 == groupCount
-        trailers =
-          if isFinal
-            then drawTrailers x "Help" (Nettle.Report.Report.repHelp r) ++ drawTrailers x "Note" (Nettle.Report.Report.repNotes r)
-            else ""
-        tail =
-          if compact
-            then ""
-            else if isFinal
-              then fg margins (S.repeat (ch d.hbar) (lineNoWidth + 2) ++ ch d.rbot) ++ "\n"
-              else spaces (lineNoWidth + 2) ++ painted margins d.vbar ++ "\n"
+      let cfg = Nettle.Report.Report.repConfig r
+          src = g.grSrc
+          range =
+            lineRange (Span { spSource = g.grSource, spStart = g.grStart, spStop = g.grStop }) src
+          firstLabel = V.getOr dummyInfo g.grLabels 0
+          rspan = Nettle.Report.Report.repSpan r
+          location =
+            if g.grSource == Span.spSource rspan then Span.spStart rspan else firstLabel.liStart
+          lineAndCol =
+            case Config.cfgIndexType cfg of
+              IndexType.Char -> offsetLine location src
+              IndexType.Byte ->
+                case byteLine location src of
+                  Just (l, idx, col) -> Just (l, idx, charsBefore (lineText l src) col)
+                  Nothing -> Nothing
+          lineRef =
+            case lineAndCol of
+              Just (l, idx, col) ->
+                sourceName cache g.grSource ++ ":" ++ "${idx + 1 + displayLineOffset src}" ++ ":" ++ "${col + 1}"
+              Nothing -> sourceName cache g.grSource ++ ":?:?"
+          margins = marginColor cfg
+          corner = if gi == 0 then d.ltop else d.lcross
+          opening = painted margins corner ++ painted margins d.hbar ++ painted margins d.lbox
+          top =
+            spaces (lineNoWidth + 2) ++ opening ++ " " ++ lineRef ++ " " ++ painted margins d.rbox ++ "\n"
+          compact = Config.cfgCompact cfg
+          bar = if compact then "" else spaces (lineNoWidth + 2) ++ painted margins d.vbar ++ "\n"
+          multiLabels =
+            sortVectorBy (\a b -> compare (infoLen b) (infoLen a)) (V.filter (\l ->
+              l.liMulti) g.grLabels)
+          multiWithMsg = V.filter (\l -> isJust l.liMsg) multiLabels
+          x =
+            Ctx {
+              xCfg = cfg,
+              xDraw = d,
+              xLineNoWidth = lineNoWidth,
+              xSrc = src,
+              xMultiWithMsg = multiWithMsg
+            }
+          body = drawLines x g.grLabels multiLabels range
+          isFinal = gi + 1 == groupCount
+          trailers =
+            if isFinal
+              then drawTrailers x "Help" (Nettle.Report.Report.repHelp r) ++ drawTrailers x "Note" (Nettle.Report.Report.repNotes r)
+              else ""
+          tail =
+            if compact
+              then ""
+              else if isFinal
+                then fg margins (S.repeat (ch d.hbar) (lineNoWidth + 2) ++ ch d.rbot) ++ "\n"
+                else spaces (lineNoWidth + 2) ++ painted margins d.vbar ++ "\n"
       in top ++ bar ++ body ++ trailers ++ tail
 
 -- The report, drawn with the sources from `cache`, as the crate writes it. A
@@ -1063,31 +1029,30 @@ drawGroup r cache d lineNoWidth groupCount ig =
 @pub
 render : {id : Type} -> PartialEq id => Report id -> Cache id -> String
 render r cache =
-  let
-    cfg = Nettle.Report.Report.repConfig r
-    d =
-      case Config.cfgCharSet cfg of
-        CharSet.Unicode -> unicodeCharacters
-        CharSet.Ascii -> asciiCharacters
-    code =
-      case Nettle.Report.Report.repCode r of
-        Just c -> "[" ++ c ++ "] "
-        Nothing -> ""
-    kind = Nettle.Report.Report.repKind r
-    kindColor =
-      case kind of
-        ReportKind.Error -> errorColor cfg
-        ReportKind.Warning -> warningColor cfg
-        ReportKind.Advice -> adviceColor cfg
-        ReportKind.Custom name c -> Just c
-    message =
-      case Nettle.Report.Report.repMsg r of
-        Just m -> m
-        Nothing -> ""
-    header = fg kindColor (code ++ kindName kind ++ ":") ++ " " ++ message ++ "\n"
-    groups = sourceGroups r cache
-    lineNoWidth = V.foldl (\w g -> groupWidth w g) 0 groups
-    groupCount = V.len groups
+  let cfg = Nettle.Report.Report.repConfig r
+      d =
+        case Config.cfgCharSet cfg of
+          CharSet.Unicode -> unicodeCharacters
+          CharSet.Ascii -> asciiCharacters
+      code =
+        case Nettle.Report.Report.repCode r of
+          Just c -> "[" ++ c ++ "] "
+          Nothing -> ""
+      kind = Nettle.Report.Report.repKind r
+      kindColor =
+        case kind of
+          ReportKind.Error -> errorColor cfg
+          ReportKind.Warning -> warningColor cfg
+          ReportKind.Advice -> adviceColor cfg
+          ReportKind.Custom name c -> Just c
+      message =
+        case Nettle.Report.Report.repMsg r of
+          Just m -> m
+          Nothing -> ""
+      header = fg kindColor (code ++ kindName kind ++ ":") ++ " " ++ message ++ "\n"
+      groups = sourceGroups r cache
+      lineNoWidth = V.foldl (\w g -> groupWidth w g) 0 groups
+      groupCount = V.len groups
   in header ++ catV (V.map (\ig -> drawGroup r cache d lineNoWidth groupCount ig) (indexed groups))
 
 -- Prints the report to standard output. The crate's `eprint` writes to
