@@ -268,7 +268,7 @@ placeOne
 placeOne cfg cache acc il =
   case il of
     (i, l) ->
-      case cacheFetch cache (Span.spSource (Label.lblSpan l)) of
+      case l |> Label.lblSpan |> Span.spSource |> cacheFetch cache of
         Err e -> acc
         Ok src ->
           case placeLabel cfg src l of
@@ -935,7 +935,8 @@ drawTrailer x name count item =
 -- Help or notes, under the last group: `name` is "Help" or "Note".
 drawTrailers : Ctx -> String -> Vector String -> String
 drawTrailers x name items =
-  let count = V.len items in catV (V.map (\item -> drawTrailer x name count item) (indexed items))
+  let count = V.len items
+  in items |> indexed |> V.map (\item -> drawTrailer x name count item) |> catV
 
 -- The number of decimal digits in `n`, and 1 for 0.
 @terminating
@@ -954,7 +955,7 @@ groupWidth : {id : Type} -> Int -> Group id -> Int
 groupWidth w g =
   let range =
         lineRange (Span { spSource = g.grSource, spStart = g.grStart, spStop = g.grStop }) g.grSrc
-  in imax w (digitCount (snd range))
+  in range |> snd |> digitCount |> imax w
 
 drawGroup
    : {id : Type}
