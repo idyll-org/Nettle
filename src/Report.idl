@@ -154,8 +154,7 @@ record Label id = {
 @pub
 label : {id : Type} -> Span id -> Label id
 label sp =
-  let
-    fixed = if Span.spStop sp < Span.spStart sp then { sp | spStop = Span.spStart sp } else sp
+  let fixed = if Span.spStop sp < Span.spStart sp then { sp | spStop = Span.spStart sp } else sp
   in Label { lblSpan = fixed, lblMsg = Nothing, lblColor = Nothing, lblOrder = 0, lblPriority = 0 }
 
 -- The message shown at the end of the label's arrow. A label without one has
@@ -284,8 +283,7 @@ withHelps hs r = { r | repHelp = V.append r.repHelp (V.fromList hs) }
 @pub
 withLabel : {id : Type} -> Label id -> Report id -> Report id
 withLabel l r =
-  let
-    kept = if Config.cfgColor r.repConfig then l else { l | lblColor = Nothing }
+  let kept = if Config.cfgColor r.repConfig then l else { l | lblColor = Nothing }
   in { r | repLabels = V.pushBack r.repLabels kept }
 
 @pub
