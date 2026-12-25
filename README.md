@@ -38,13 +38,13 @@ text = "fun add x y = x + y\n\ndef main = add 1 \"two\"\n"
 
 report : Report String
 report =
-  withNote "convert it with `toInt`"
-    (withLabel (labelMessage "this is a `String`" (label (spanIn "main.idl" 38 43)))
-      (withLabel (labelMessage "`add` takes `Int`s" (label (spanIn "main.idl" 4 7)))
-        (withMessage "mismatched types"
-          (withNumericCode 3
-            (withConfig (withColor False config)
-              (build Error (spanIn "main.idl" 38 43)))))))
+  build Error (spanIn "main.idl" 38 43)
+    |> withConfig (withColor False config)
+    |> withNumericCode 3
+    |> withMessage "mismatched types"
+    |> withLabel (labelMessage "`add` takes `Int`s" (label (spanIn "main.idl" 4 7)))
+    |> withLabel (labelMessage "this is a `String`" (label (spanIn "main.idl" 38 43)))
+    |> withNote "convert it with `toInt`"
 
 main : () -> () ! Console
 main u = print report (namedSource "main.idl" (source text))
@@ -67,9 +67,7 @@ main u = print report (namedSource "main.idl" (source text))
 ```
 
 The crate's builders change values in place. Here every function returns a
-new value, taking it last. (Idyll's `|>` only takes a function that uses its
-argument exactly once, and these drop what they replace, so the calls are
-nested rather than piped.)
+new value, taking the old one last, so that the calls can be piped.
 
 ### Reports
 
