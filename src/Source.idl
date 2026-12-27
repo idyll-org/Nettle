@@ -9,6 +9,7 @@ use Std.Collections.Vector (Vector)
 use Std.Collections.List as L
 use Std.String as S
 use Std.Char as C
+use Std.Tuple (fst, snd)
 
 -- A place in a source: the source's id, and a range of offsets in it, from
 -- `start` up to but not including `stop`. Offsets count characters or bytes,
@@ -300,15 +301,15 @@ namedSource name s =
 
 findNamed : {a : Type} -> String -> List (String, a) -> Maybe a
 findNamed id table =
-  case L.find (\p -> Std.Tuple.fst p == id) table of
-    Just p -> Just (Std.Tuple.snd p)
+  case L.find (\p -> fst p == id) table of
+    Just p -> Just (snd p)
     Nothing -> Nothing
 
 -- Sources by name, from pairs of a name and its text: the crate's `sources`.
 @pub
 sources : List (String, String) -> Cache String
 sources pairs =
-  let table = L.map (\p -> (Std.Tuple.fst p, source (Std.Tuple.snd p))) pairs
+  let table = L.map (\p -> (fst p, source (snd p))) pairs
   in Cache {
     fetch = \id ->
       case findNamed id table of
