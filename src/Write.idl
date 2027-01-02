@@ -6,6 +6,7 @@
 -- Copyright Joshua Barretto and the ariadne contributors, and the Idyll
 -- port's authors. Licensed under MIT: see LICENSE and COPYRIGHT.
 
+use Std.Collections.Array as Array
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
 use Std.String as S
@@ -14,7 +15,7 @@ use Std.Bool (not)
 use Std.Tuple (fst, snd)
 use Std.Maybe (isJust)
 use Std.Ordering (Ordering)
-use Std.Sort (sortVectorBy)
+use Std.Sort as Sort
 use Std.Num.Int (compare)
 use UnicodeWidth (charWidth)
 use Nettle.Color (Color, fg)
@@ -132,12 +133,12 @@ isWhitespace c =
 @terminating
 trimStop : Array Char -> Int -> Int
 trimStop cs n
-  | n > 0 and isWhitespace (arrayGetOr ' ' cs (n - 1)) = trimStop cs (n - 1)
+  | n > 0 and isWhitespace (Array.getOr ' ' cs (n - 1)) = trimStop cs (n - 1)
   | otherwise = n
 
 -- The characters of `s`, without the whitespace at its end.
 trimmedChars : String -> Array Char
-trimmedChars s = let cs = stringToChars s in arraySlice cs 0 (trimStop cs (arrayLen cs))
+trimmedChars s = let cs = S.toCharArray s in Array.slice cs 0 (trimStop cs (Array.length cs))
 
 stripCr : Int -> (Int, String) -> String
 stripCr n ip =
@@ -164,11 +165,11 @@ utf8Len code
 charsBeforeFrom : Array Char -> Int -> Int -> Int -> Int -> Int
 charsBeforeFrom cs n k i at
   | i >= n or at >= k = i
-  | otherwise = charsBeforeFrom cs n k (i + 1) (at + utf8Len (C.code (arrayGetOr ' ' cs i)))
+  | otherwise = charsBeforeFrom cs n k (i + 1) (at + utf8Len (C.code (Array.getOr ' ' cs i)))
 
 -- The number of characters that start before byte `k` of `s`.
 charsBefore : String -> Int -> Int
-charsBefore s k = let cs = stringToChars s in charsBeforeFrom cs (arrayLen cs) k 0 0
+charsBefore s k = let cs = S.toCharArray s in charsBeforeFrom cs (Array.length cs) k 0 0
 
 -- The character to draw for `c` at column `col`, and how many times: a tab
 -- is spaces to the next tab stop, other whitespace is one space, and other
@@ -327,7 +328,7 @@ sourceGroups r cache =
       placed =
         V.foldl (\acc il ->
           placeOne cfg cache acc il) V.empty (indexed (Nettle.Report.Report.repLabels r))
-      sorted = sortVectorBy (\a b -> compare (infoOf a).liOrder (infoOf b).liOrder) placed
+      sorted = Sort.vectorBy (\a b -> compare (infoOf a).liOrder (infoOf b).liOrder) placed
   in V.foldl (\groups t -> addToGroups groups t) V.empty sorted
 
 -- A label as it is drawn on one line: the column its arrow leaves from, and
@@ -688,7 +689,7 @@ byPriority l = (0 - l.liPriority, infoLen l)
 -- The width of column `col` of a line whose characters are `cs`.
 widthAt : Config -> Array Char -> Int -> Int
 widthAt cfg cs col
-  | col < arrayLen cs = snd (charWidthAt cfg (arrayGetOr ' ' cs col) col)
+  | col < Array.length cs = snd (charWidthAt cfg (Array.getOr ' ' cs col) col)
   | otherwise = 1
 
 dummyInfo : LabelInfo
@@ -841,7 +842,7 @@ textCell x l marginLabel multiLabels lineLabels cs col =
         case highlightAt l marginLabel multiLabels lineLabels col of
           Just h -> h.liColor
           Nothing -> unimportantColor cfg
-  in case charWidthAt cfg (arrayGetOr ' ' cs col) col of
+  in case charWidthAt cfg (Array.getOr ' ' cs col) col of
     (c, w) -> if isWhitespace c then S.repeat (painted color c) w else painted color c
 
 arrowLenOf : Line -> Int -> LineLabel -> Int
@@ -862,7 +863,7 @@ drawLine
   -> String
 drawLine x multiLabels idx isEllipsis l lineLabels0 marginLabel =
   let cfg = x.xCfg
-      lineLabels = sortVectorBy lineLabelOrder lineLabels0
+      lineLabels = Sort.vectorBy lineLabelOrder lineLabels0
       arrowEndSpace = if Config.cfgCompact cfg then 1 else 2
       arrowLen = V.foldl (\acc ll -> arrowLenOf l acc ll) 0 lineLabels + arrowEndSpace
       cs = trimmedChars (lineText l x.xSrc)
@@ -871,7 +872,7 @@ drawLine x multiLabels idx isEllipsis l lineLabels0 marginLabel =
         if isEllipsis
           then ""
           else catV (V.map (\col ->
-            textCell x l marginLabel multiLabels lineLabels cs col) (V.range 0 (arrayLen cs)))
+            textCell x l marginLabel multiLabels lineLabels cs col) (V.range 0 (Array.length cs)))
       arrows =
         V.map (\row ->
           arrowRow x idx isEllipsis l cs lineLabels marginLabel arrowLen row) (V.range 0 (V.len lineLabels))
@@ -998,7 +999,7 @@ drawGroup r cache d lineNoWidth groupCount ig =
           compact = Config.cfgCompact cfg
           bar = if compact then "" else spaces (lineNoWidth + 2) ++ painted margins d.vbar ++ "\n"
           multiLabels =
-            sortVectorBy (\a b -> compare (infoLen b) (infoLen a)) (V.filter (\l ->
+            Sort.vectorBy (\a b -> compare (infoLen b) (infoLen a)) (V.filter (\l ->
               l.liMulti) g.grLabels)
           multiWithMsg = V.filter (\l -> isJust l.liMsg) multiLabels
           x =
@@ -1059,4 +1060,4 @@ render r cache =
 -- standard error; this port has always written to standard output.
 @pub
 print : {id : Type} -> PartialEq id => Report id -> Cache id -> () ! Console
-print r cache = putStr (render r cache)
+print r cache = writeOutput (render r cache)
