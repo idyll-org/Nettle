@@ -4,6 +4,7 @@
 -- Copyright Joshua Barretto and the ariadne contributors, and the Idyll
 -- port's authors. Licensed under MIT: see LICENSE and COPYRIGHT.
 
+use Std.Collections.Array as Array
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
 use Std.Collections.List as L
@@ -98,7 +99,7 @@ isSeparator : Int -> Bool
 isSeparator n = (n >= 10 and n <= 13) or n == 133 or n == 8232 or n == 8233
 
 codeAt : Array Char -> Int -> Int
-codeAt cs i = C.code (arrayGetOr ' ' cs i)
+codeAt cs i = C.code (Array.getOr ' ' cs i)
 
 -- The lines from character `i` on, and the source's lengths.
 @terminating
@@ -149,8 +150,8 @@ splitFrom cs n i charOffset byteOffset lineChars lineBytes acc
 @pub
 source : String -> Source
 source text =
-  let cs = stringToChars text
-      n = arrayLen cs
+  let cs = S.toCharArray text
+      n = Array.length cs
   in if n == 0
     then Source {
       srcText = text,
